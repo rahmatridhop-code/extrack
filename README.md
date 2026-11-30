@@ -1,59 +1,132 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# EXCATRACK
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistem monitoring ekskavator berbasis web untuk memantau posisi, status operasional, dan level BBM secara **real-time**. Dibangun dengan **Laravel 12 + MySQL**, dashboard **Tailwind CSS**, peta **Leaflet**, dan grafik **Chart.js**.
 
-## About Laravel
+> Dokumentasi lebih lengkap ada di [EXCATRACK.md](EXCATRACK.md).
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Fitur
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Dashboard responsif dengan peta Leaflet (5 titik area industri Batam).
+- Sidebar navigasi dengan menu, filter paket, aksi, dan dokumentasi API.
+- Tema **Liquid Glass**: panel transparan ber-blur, highlight kaca, dan aura background animasi.
+- Grafik Chart.js untuk riwayat level BBM 12 jam terakhir.
+- Filter paket `ALL` / `PRO` / `LITE`.
+- Deteksi pencurian BBM otomatis: `status = OFF` **dan** penurunan BBM `> 5 liter`.
+- Tombol demo **Simulasi -25 L** per unit dan **Reset** data.
+- Banner alert darurat untuk alert aktif.
+- Tabel status armada + jadwal preventive maintenance (hour meter).
+- Export laporan CSV.
+- Endpoint telemetri ESP32/GPS/sensor BBM: `POST /api/telemetry`.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Teknologi
 
-## Learning Laravel
+| Komponen | Digunakan |
+|---|---|
+| Backend | Laravel 12, PHP 8.2+ |
+| Database | MySQL (`excatrack`) |
+| Frontend | Blade, Tailwind CSS, Vite |
+| Visualisasi | Leaflet + OpenStreetMap, Chart.js |
+| Build | npm / Vite |
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Instalasi
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 1. Buat database
 
-## Laravel Sponsors
+Nyalakan **Apache** dan **MySQL** lewat XAMPP, lalu buat database:
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+```bash
+mysql -u root -e "CREATE DATABASE IF NOT EXISTS excatrack CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+```
 
-### Premium Partners
+### 2. Install dependency
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```powershell
+cd C:\xampp\htdocs\extrack
+copy .env.example .env
+composer install
+npm install
+npm run build
+php artisan key:generate
+```
 
-## Contributing
+Sesuaikan koneksi di `.env` jika perlu:
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+```dotenv
+DB_DATABASE=excatrack
+DB_USERNAME=root
+DB_PASSWORD=
+APP_URL=http://localhost/extrack/public
+```
 
-## Code of Conduct
+### 3. Isi data demo & jalankan
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+php artisan migrate:fresh --seed --force
+php artisan serve
+```
 
-## Security Vulnerabilities
+Buka `http://127.0.0.1:8000` atau `http://localhost/extrack/public`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+## Data demo
 
-## License
+| Unit | Area | Paket | Status awal | BBM awal |
+|---|---|---|---|---|
+| EXC-001 | Batu Ampar | PRO | ON | 148.5 L |
+| EXC-002 | Kabil | LITE | OFF | 96.0 L |
+| EXC-003 | Sekupang | PRO | ON | 172.3 L |
+| EXC-004 | Sagulung | LITE | IDLE | 118.0 L |
+| EXC-005 | Batam Center | PRO | ON | 61.5 L |
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Tabel `fuel_readings` menyimpan riwayat pembacaan sebagai sumber grafik, sedangkan `fuel_alerts` menyimpan alert pencurian BBM.
+
+## Rute penting
+
+| Method | URL | Fungsi |
+|---|---|---|
+| GET | `/` | Dashboard |
+| GET | `/excatrack` | Dashboard (alias) |
+| GET | `/?package=PRO` | Filter paket PRO |
+| GET | `/api/fleet?package=ALL` | Posisi armada terbaru untuk refresh marker peta |
+| POST | `/api/telemetry` | Terima data ESP32 |
+| POST | `/excatrack/simulasi-pencurian/{id}` | Simulasi kehilangan 25 L |
+| POST | `/excatrack/reset` | Reset data demo |
+| GET | `/excatrack/export?package=ALL` | Unduh laporan CSV |
+
+## Format telemetri
+
+```http
+POST /api/telemetry
+Content-Type: application/json
+```
+
+```json
+{
+  "unit_code": "EXC-001",
+  "status": "OFF",
+  "fuel_level": 120.5,
+  "latitude": 1.1752,
+  "longitude": 103.9915,
+  "hour_meter": 12450,
+  "recorded_at": "2026-11-20 09:30:00"
+}
+```
+
+Alternatif: gunakan `excavator_id` sebagai pengganti `unit_code`. Koordinat juga menerima alias `lat` + `lng` / `lon`.
+
+Contoh respons saat pencurian terdeteksi (`201`):
+
+```json
+{
+  "success": true,
+  "unit_code": "EXC-001",
+  "fuel_before": 148.5,
+  "fuel_after": 120.5,
+  "drop_liters": 28,
+  "theft_detected": true,
+  "alert_id": 1
+}
+```
+
+## Catatan
+
+Peta Leaflet, Chart.js, dan tile OpenStreetMap dimuat dari CDN, jadi dashboard memerlukan koneksi internet saat dibuka.
