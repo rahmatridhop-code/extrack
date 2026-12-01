@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'lora_gateway' => [
+        'token' => env('LORA_GATEWAY_TOKEN'),
+    ],
+
 ];

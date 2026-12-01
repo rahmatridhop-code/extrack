@@ -17,6 +17,8 @@ Sistem monitoring ekskavator berbasis web untuk memantau posisi, status operasio
 - Tabel status armada + jadwal preventive maintenance (hour meter).
 - Export laporan CSV.
 - Endpoint telemetri ESP32/GPS/sensor BBM: `POST /api/telemetry`.
+- Node ESP32-S3 per ekskavator: load cell kursi + YOLOv8 deteksi operator + LoRa ke gateway.
+- Fusi dua sensor (berat kursi ≥ 30 kg **dan** YOLO confidence ≥ 0.5) + alert `OPERATOR_MISSING`.
 
 ## Teknologi
 
@@ -126,6 +128,12 @@ Contoh respons saat pencurian terdeteksi (`201`):
   "alert_id": 1
 }
 ```
+
+## IoT: ESP32 + sensor kursi + YOLOv8 + LoRa
+
+Arsitektur lengkap ada di [Dokumentasi arsitektur IoT](docs/ARSITEKTUR_IOT.md). Firmware node/gateway disimpan secara lokal dan belum dimasukkan ke repositori ini (fokus saat ini adalah web & backend).
+
+Ringkasnya: setiap ekskavator memakai ESP32-S3 yang membaca **load cell kursi** dan kamera **YOLOv8**, lalu mengirim paket ringkas lewat **LoRa** ke gateway ESP32-WiFi. Gateway menerjemahkannya menjadi `POST /api/telemetry` dengan header `X-Gateway-Token`. Backend menggabungkan kedua sensor, menyimpan riwayat di `operator_detections`, dan membuat alert `OPERATOR_MISSING` bila mesin ON tanpa operator.
 
 ## Catatan
 

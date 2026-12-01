@@ -24,6 +24,13 @@ class ExcatrackDemoData
                 'hour_meter' => 12450,
                 'last_maintenance_hour' => 12000,
                 'maintenance_interval_hour' => 500,
+                'seat_weight_kg' => 78.40,
+                'operator_detected' => true,
+                'operator_agreement' => 'both',
+                'vision_confidence' => 0.9100,
+                'operator_detected_at' => now(),
+                'last_lora_rssi' => -87,
+                'last_gateway_id' => 'GW-BATAM-01',
                 'last_telemetry_at' => now(),
             ],
             [
@@ -40,6 +47,13 @@ class ExcatrackDemoData
                 'hour_meter' => 9800,
                 'last_maintenance_hour' => 9500,
                 'maintenance_interval_hour' => 500,
+                'seat_weight_kg' => 0.00,
+                'operator_detected' => false,
+                'operator_agreement' => 'both',
+                'vision_confidence' => 0.0200,
+                'operator_detected_at' => now(),
+                'last_lora_rssi' => -102,
+                'last_gateway_id' => 'GW-BATAM-01',
                 'last_telemetry_at' => now(),
             ],
             [
@@ -56,6 +70,13 @@ class ExcatrackDemoData
                 'hour_meter' => 15720,
                 'last_maintenance_hour' => 15250,
                 'maintenance_interval_hour' => 500,
+                'seat_weight_kg' => 82.10,
+                'operator_detected' => true,
+                'operator_agreement' => 'both',
+                'vision_confidence' => 0.8800,
+                'operator_detected_at' => now(),
+                'last_lora_rssi' => -91,
+                'last_gateway_id' => 'GW-BATAM-02',
                 'last_telemetry_at' => now(),
             ],
             [
@@ -72,6 +93,13 @@ class ExcatrackDemoData
                 'hour_meter' => 7420,
                 'last_maintenance_hour' => 7000,
                 'maintenance_interval_hour' => 500,
+                'seat_weight_kg' => 12.50,
+                'operator_detected' => false,
+                'operator_agreement' => 'both',
+                'vision_confidence' => 0.1200,
+                'operator_detected_at' => now(),
+                'last_lora_rssi' => -108,
+                'last_gateway_id' => 'GW-BATAM-02',
                 'last_telemetry_at' => now(),
             ],
             [
@@ -88,6 +116,13 @@ class ExcatrackDemoData
                 'hour_meter' => 20180,
                 'last_maintenance_hour' => 19700,
                 'maintenance_interval_hour' => 500,
+                'seat_weight_kg' => 74.60,
+                'operator_detected' => true,
+                'operator_agreement' => 'both',
+                'vision_confidence' => 0.7900,
+                'operator_detected_at' => now(),
+                'last_lora_rssi' => -95,
+                'last_gateway_id' => 'GW-BATAM-01',
                 'last_telemetry_at' => now(),
             ],
         ];
@@ -150,6 +185,33 @@ class ExcatrackDemoData
         }
 
         return $rows;
+    }
+
+    /**
+     * Riwayat singkat hasil fusi sensor kursi + kamera YOLO.
+     */
+    public static function operatorDetections(): array
+    {
+        $rows = [
+            ['EXC-001', 78.40, true, 0.9100, true, 'both', -87, 9.2, 'GW-BATAM-01'],
+            ['EXC-002', 0.00, false, 0.0200, false, 'both', -102, 6.1, 'GW-BATAM-01'],
+            ['EXC-003', 82.10, true, 0.8800, true, 'both', -91, 8.4, 'GW-BATAM-02'],
+            ['EXC-004', 12.50, false, 0.1200, false, 'both', -108, 4.7, 'GW-BATAM-02'],
+            ['EXC-005', 74.60, true, 0.7900, true, 'both', -95, 7.6, 'GW-BATAM-01'],
+        ];
+
+        return array_map(static fn (array $row): array => [
+            'unit_code' => $row[0],
+            'seat_weight_kg' => $row[1],
+            'vision_detected' => $row[2],
+            'vision_confidence' => $row[3],
+            'operator_present' => $row[4],
+            'sensor_agreement' => $row[5],
+            'lora_rssi' => $row[6],
+            'lora_snr' => $row[7],
+            'gateway_id' => $row[8],
+            'recorded_at' => now()->subMinutes(5),
+        ], $rows);
     }
 
     /**

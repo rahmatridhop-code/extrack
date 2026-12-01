@@ -382,6 +382,10 @@
             <a href="#armada" data-section class="sidebar-link">
                 <span class="w-5 text-center text-base">📋</span><span>Status Armada</span>
             </a>
+            <a href="#operator" data-section class="sidebar-link">
+                <span class="w-5 text-center text-base">👷</span><span>Monitoring Operator</span>
+                <span class="ml-auto rounded-full bg-cyan-500/15 px-1.5 py-0.5 text-[9px] text-cyan-300">SENSOR</span>
+            </a>
             @if ($primaryAlert)
                 <a href="#alert" data-section class="sidebar-link">
                     <span class="w-5 text-center text-base">⚠️</span><span>Alert Darurat</span>
@@ -445,7 +449,8 @@
     $cards = [
         ['label' => 'Total Unit', 'value' => $stats['total'], 'hint' => "{$stats['pro']} PRO · {$stats['lite']} LITE", 'dot' => 'bg-sky-400', 'icon' => '🚜'],
         ['label' => 'Mesin ON', 'value' => $stats['online'], 'hint' => 'Telemetri aktif', 'dot' => 'bg-emerald-400', 'icon' => '🟢'],
-        ['label' => 'Alert Aktif', 'value' => $stats['open_alerts'], 'hint' => 'Pencurian BBM', 'dot' => 'bg-rose-500', 'icon' => '⚠️'],
+        ['label' => 'Operator Aktif', 'value' => $stats['operator_active'], 'hint' => "{$stats['operator_missing']} ON tanpa operator", 'dot' => 'bg-cyan-400', 'icon' => '👷'],
+        ['label' => 'Alert Aktif', 'value' => $stats['open_alerts'], 'hint' => 'BBM & operator', 'dot' => 'bg-rose-500', 'icon' => '⚠️'],
         ['label' => 'BBM Rendah', 'value' => $stats['low_fuel'], 'hint' => 'Di bawah 20%', 'dot' => 'bg-amber-400', 'icon' => '⛽'],
         ['label' => 'Maintenance', 'value' => $stats['maintenance_due'], 'hint' => 'Jatuh tempo ≤ 100 jam', 'dot' => 'bg-violet-400', 'icon' => '🔧'],
     ];
@@ -528,21 +533,32 @@
                     </div>
                     <div>
                         <div class="flex flex-wrap items-center gap-2">
-                            <h2 class="text-sm font-bold uppercase tracking-widest text-rose-300">Alert Darurat · Pencurian BBM</h2>
+                            <h2 class="text-sm font-bold uppercase tracking-widest text-rose-300">
+                                {{ $primaryAlert->alert_type === 'FUEL_THEFT' ? 'Alert Darurat · Pencurian BBM' : 'Alert Darurat · Operator Tidak Terdeteksi' }}
+                            </h2>
                             @if ($openAlerts->count() > 1)
                                 <span class="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">+{{ $openAlerts->count() - 1 }} lainnya</span>
                             @endif
                         </div>
-                        <p class="mt-1 text-sm text-rose-100/90">
-                            <strong class="text-white">{{ $primaryAlert->excavator->unit_code }}</strong>
-                            ({{ $primaryAlert->excavator->area }}) kehilangan
-                            <strong class="text-white">{{ number_format($primaryAlert->drop_liters, 2) }} liter</strong>
-                            BBM saat mesin <strong>OFF</strong>.
-                            Terdeteksi {{ $primaryAlert->detected_at?->diffForHumans() }}.
-                        </p>
-                        <p class="mt-1 text-xs text-rose-200/60">
-                            {{ $primaryAlert->fuel_before }} L → {{ $primaryAlert->fuel_after }} L · Koordinat {{ $primaryAlert->latitude }}, {{ $primaryAlert->longitude }}
-                        </p>
+                        @if ($primaryAlert->alert_type === 'FUEL_THEFT')
+                            <p class="mt-1 text-sm text-rose-100/90">
+                                <strong class="text-white">{{ $primaryAlert->excavator->unit_code }}</strong>
+                                ({{ $primaryAlert->excavator->area }}) kehilangan
+                                <strong class="text-white">{{ number_format($primaryAlert->drop_liters, 2) }} liter</strong>
+                                BBM saat mesin <strong>OFF</strong>.
+                                Terdeteksi {{ $primaryAlert->detected_at?->diffForHumans() }}.
+                            </p>
+                            <p class="mt-1 text-xs text-rose-200/60">
+                                {{ $primaryAlert->fuel_before }} L → {{ $primaryAlert->fuel_after }} L · Koordinat {{ $primaryAlert->latitude }}, {{ $primaryAlert->longitude }}
+                            </p>
+                        @else
+                            <p class="mt-1 text-sm text-rose-100/90">
+                                <strong class="text-white">{{ $primaryAlert->excavator->unit_code }}</strong>
+                                ({{ $primaryAlert->excavator->area }}) dinyatakan <strong>ON</strong>, tetapi operator tidak terdeteksi
+                                oleh sensor kursi &amp; kamera. Terdeteksi {{ $primaryAlert->detected_at?->diffForHumans() }}.
+                            </p>
+                            <p class="mt-1 text-xs text-rose-200/60">{{ $primaryAlert->notes }}</p>
+                        @endif
                     </div>
                 </div>
                 <span class="shrink-0 rounded-full border border-rose-400/30 bg-rose-500/10 px-3 py-1.5 text-center text-[11px] font-bold uppercase tracking-wider text-rose-200">
@@ -553,7 +569,7 @@
     @endif
 
     {{-- Statistik --}}
-    <section id="statistik" class="section-anchor mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <section id="statistik" class="section-anchor mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         @foreach ($cards as $card)
             <div class="group relative overflow-hidden rounded-2xl border border-slate-800/80 bg-slate-900/60 p-4 transition duration-300 hover:-translate-y-1 hover:border-orange-500/40 hover:shadow-xl hover:shadow-orange-950/20">
                 <div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/15 to-transparent"></div>
@@ -609,6 +625,108 @@
             <div class="h-[420px]">
                 <canvas id="fuelChart"></canvas>
             </div>
+        </div>
+    </section>
+
+    {{-- Monitoring operator --}}
+    <section id="operator" class="section-anchor mb-6 rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
+        <div class="mb-4 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h2 class="text-sm font-bold text-white">Monitoring Operator · Sensor Kursi + YOLO</h2>
+                <p class="text-xs text-slate-500">Fusi dua sensor per unit · pembaruan terakhir dari gateway LoRa</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[10px]">
+                <span class="rounded-full bg-cyan-500/10 px-2.5 py-1 font-semibold text-cyan-300 ring-1 ring-cyan-500/20">AMBANG 30 kg</span>
+                <span class="rounded-full bg-violet-500/10 px-2.5 py-1 font-semibold text-violet-300 ring-1 ring-violet-500/20">YOLO ≥ 0,5</span>
+                <span class="rounded-full bg-sky-500/10 px-2.5 py-1 font-semibold text-sky-300 ring-1 ring-sky-500/20">LoRa LIVE</span>
+            </div>
+        </div>
+
+        <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            @forelse ($excavators as $excavator)
+                @php
+                    $opStyle = match ($excavator->operator_status) {
+                        'present' => 'bg-cyan-500/15 text-cyan-300 ring-cyan-500/30',
+                        'absent' => 'bg-rose-500/15 text-rose-300 ring-rose-500/30',
+                        default => 'bg-slate-500/15 text-slate-400 ring-slate-500/30',
+                    };
+                    $opLabel = match ($excavator->operator_status) {
+                        'present' => 'Ada operator',
+                        'absent' => 'Tanpa operator',
+                        default => 'Belum ada data',
+                    };
+                    $weightPct = min(100, (int) round((($excavator->seat_weight_kg ?? 0) / 30) * 100));
+                    $confPct = min(100, (int) round(($excavator->vision_confidence ?? 0) * 100));
+                    $agreeStyle = match ($excavator->operator_agreement) {
+                        'both' => 'text-emerald-300',
+                        'conflict' => 'text-rose-300',
+                        'seat_only', 'vision_only' => 'text-amber-300',
+                        default => 'text-slate-500',
+                    };
+                @endphp
+                <article data-operator-unit="{{ $excavator->unit_code }}"
+                         class="rounded-2xl border border-slate-800/80 bg-slate-950/40 p-4 transition hover:-translate-y-0.5 hover:border-cyan-500/40">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="truncate font-semibold text-white">{{ $excavator->unit_code }}</div>
+                            <div class="truncate text-[11px] text-slate-500">{{ $excavator->area }} · {{ $excavator->name }}</div>
+                        </div>
+                        <span class="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ring-1 {{ $statusStyles[$excavator->status] ?? $statusStyles['OFF'] }}">
+                            {{ $excavator->status }}
+                        </span>
+                    </div>
+
+                    <div class="mt-3">
+                        <span data-op-status class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 {{ $opStyle }}">
+                            <i class="h-1.5 w-1.5 rounded-full bg-current"></i>
+                            {{ $opLabel }}
+                        </span>
+                    </div>
+
+                    <div class="mt-4 space-y-3">
+                        <div>
+                            <div class="mb-1 flex justify-between text-[11px]">
+                                <span class="text-slate-400">Berat kursi</span>
+                                <span class="font-semibold text-white"><span data-op-weight>{{ $excavator->seat_weight_kg === null ? '-' : number_format($excavator->seat_weight_kg, 1) }}</span> kg</span>
+                            </div>
+                            <div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+                                <div data-op-weight-bar class="h-full rounded-full bg-cyan-400" style="width: {{ $weightPct }}%"></div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="mb-1 flex justify-between text-[11px]">
+                                <span class="text-slate-400">YOLO confidence</span>
+                                <span class="font-semibold text-white"><span data-op-conf>{{ $excavator->vision_confidence === null ? '-' : number_format($excavator->vision_confidence * 100, 0) }}</span>%</span>
+                            </div>
+                            <div class="h-1.5 overflow-hidden rounded-full bg-slate-800">
+                                <div data-op-conf-bar class="h-full rounded-full bg-violet-400" style="width: {{ $confPct }}%"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-2 gap-2 text-[10px] text-slate-500">
+                        <div>
+                            <div class="uppercase tracking-wider">Fusi sensor</div>
+                            <div data-op-agreement class="font-semibold {{ $agreeStyle }}">{{ $excavator->operator_agreement_label }}</div>
+                        </div>
+                        <div>
+                            <div class="uppercase tracking-wider">LoRa</div>
+                            <div data-op-lora class="font-semibold text-slate-300">
+                                {{ $excavator->last_lora_rssi === null ? '-' : $excavator->last_lora_rssi.' dBm' }}
+                                @if ($excavator->last_gateway_id)
+                                    <span class="text-slate-600">· {{ $excavator->last_gateway_id }}</span>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-3 border-t border-slate-800/80 pt-2 text-[10px] text-slate-600">
+                        Update <span data-op-time>{{ $excavator->operator_detected_at?->diffForHumans() ?? 'belum ada data' }}</span>
+                    </div>
+                </article>
+            @empty
+                <div class="col-span-full py-8 text-center text-sm text-slate-500">Tidak ada unit untuk paket {{ $package }}.</div>
+            @endforelse
         </div>
     </section>
 
@@ -709,12 +827,13 @@
         </div>
 
         <div class="overflow-x-auto">
-            <table class="w-full min-w-[1080px] text-left text-sm">
+            <table class="w-full min-w-[1240px] text-left text-sm">
                 <thead class="bg-slate-950/40 text-[11px] uppercase tracking-wider text-slate-500">
                     <tr>
                         <th class="px-5 py-3 font-semibold">Unit</th>
                         <th class="px-4 py-3 font-semibold">Area / Paket</th>
                         <th class="px-4 py-3 font-semibold">Status</th>
+                        <th class="px-4 py-3 font-semibold">Operator (Sensor)</th>
                         <th class="px-4 py-3 font-semibold">Level BBM</th>
                         <th class="px-4 py-3 font-semibold">Koordinat GPS</th>
                         <th class="px-4 py-3 font-semibold">Hour Meter</th>
@@ -743,6 +862,30 @@
                                 @if ($excavator->fuelAlerts->isNotEmpty())
                                     <div class="mt-1 text-[10px] font-semibold text-rose-400">● ALERT AKTIF</div>
                                 @endif
+                            </td>
+                            <td class="px-4 py-4">
+                                @php
+                                    $operatorStyle = match ($excavator->operator_status) {
+                                        'present' => 'bg-cyan-500/15 text-cyan-300 ring-cyan-500/30',
+                                        'absent' => 'bg-rose-500/15 text-rose-300 ring-rose-500/30',
+                                        default => 'bg-slate-500/15 text-slate-400 ring-slate-500/30',
+                                    };
+                                    $operatorLabel = match ($excavator->operator_status) {
+                                        'present' => 'Ada operator',
+                                        'absent' => 'Tanpa operator',
+                                        default => 'Belum ada data',
+                                    };
+                                @endphp
+                                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 {{ $operatorStyle }}">
+                                    <i class="h-1.5 w-1.5 rounded-full bg-current"></i>
+                                    {{ $operatorLabel }}
+                                </span>
+                                <div class="mt-1 text-[10px] text-slate-500">
+                                    Kursi {{ $excavator->seat_weight_kg === null ? '-' : number_format($excavator->seat_weight_kg, 1).' kg' }}
+                                </div>
+                                <div class="text-[10px] text-slate-500">
+                                    YOLO {{ $excavator->vision_confidence === null ? '-' : number_format($excavator->vision_confidence, 2) }}
+                                </div>
                             </td>
                             <td class="px-4 py-4">
                                 <div class="mb-1 flex justify-between text-xs">
@@ -789,7 +932,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" class="px-5 py-12 text-center text-sm text-slate-500">
+                            <td colspan="9" class="px-5 py-12 text-center text-sm text-slate-500">
                                 Tidak ada unit untuk paket {{ $package }}.
                             </td>
                         </tr>
@@ -804,19 +947,25 @@
         <div>
             <h3 class="mb-2 font-bold text-slate-300">Endpoint telemetri ESP32</h3>
             <pre class="overflow-x-auto rounded-xl bg-slate-950 p-3 font-mono text-[11px] leading-relaxed text-emerald-300"><code>POST /api/telemetry
+X-Gateway-Token: &lt;LORA_GATEWAY_TOKEN&gt;
 {
   "unit_code": "EXC-001",
-  "status": "OFF",
+  "status": "ON",
   "fuel_level": 120.5,
   "latitude": 1.1752,
   "longitude": 103.9915,
-  "hour_meter": 12450
+  "hour_meter": 12450,
+  "seat_weight_kg": 78.4,
+  "operator_detected": true,
+  "vision_confidence": 0.87,
+  "lora": { "rssi": -87, "snr": 9.2, "gateway_id": "GW-BATAM-01" }
 }</code></pre>
         </div>
         <div class="space-y-2">
             <h3 class="font-bold text-slate-300">Logika deteksi pencurian</h3>
             <p>Jika <code class="text-rose-300">status = OFF</code> dan level BBM turun <strong class="text-white">&gt; 5 liter</strong> dibanding pembacaan sebelumnya, sistem otomatis membuat alert <code class="text-rose-300">FUEL_THEFT</code> berstatus <code>open</code> dan menampilkan banner darurat.</p>
             <p>Setiap payload juga disimpan ke tabel <code>fuel_readings</code> sebagai sumber grafik Chart.js.</p>
+            <p class="pt-2">Fusi operator: berat kursi <strong class="text-white">≥ 30 kg</strong> <em>dan</em> YOLO <code>operator_detected = true</code> dengan confidence <strong class="text-white">≥ 0.5</strong>. Jika mesin <code>ON</code> tetapi fusi menyatakan tidak ada operator, sistem membuat alert <code class="text-rose-300">OPERATOR_MISSING</code> (maks. 1 alert per 30 menit). Riwayat bisa dilihat di <code>GET /api/operator-detections</code>.</p>
             <p class="pt-2 text-slate-600">EXCATRACK · Laravel {{ app()->version() }} · MySQL <code>excatrack</code></p>
         </div>
     </footer>
@@ -869,6 +1018,7 @@
                     <div style="font-weight:700;color:#fff;font-size:13px">${unit.unit_code} · ${unit.area}</div>
                     <div style="color:#94a3b8;font-size:11px;margin-bottom:6px">${unit.name} · PAKET ${unit.package}</div>
                     <div style="font-size:12px;color:#e2e8f0">Status: <b style="color:${color}">${unit.status}</b>${unit.has_alert ? ' · ⚠ ALERT' : ''}</div>
+                    <div style="font-size:12px;color:#e2e8f0">Operator: <b style="color:${unit.operator_status === 'present' ? '#22d3ee' : unit.operator_status === 'absent' ? '#fb7185' : '#94a3b8'}">${unit.operator_status === 'present' ? 'Ada' : unit.operator_status === 'absent' ? 'Tidak ada' : 'Unknown'}</b>${unit.seat_weight_kg !== null ? ' · ' + Number(unit.seat_weight_kg).toFixed(1) + ' kg' : ''}</div>
                     <div style="font-size:12px;color:#e2e8f0">BBM: <b>${unit.fuel_level.toLocaleString('id-ID')} L</b> (${unit.fuel_percent}%)</div>
                     <div style="font-size:12px;color:#e2e8f0">Hour meter: ${unit.hour_meter.toLocaleString('id-ID')} jam</div>
                     <div style="font-size:11px;color:#94a3b8;margin-top:4px">Service: ${unit.maintenance_remaining} jam lagi</div>
@@ -918,6 +1068,77 @@
             map.fitBounds(bounds, { padding: [45, 45], maxZoom: 18 });
         }
 
+        // Panel operator ikut diperbarui oleh /api/fleet setiap 10 detik.
+        function updateOperatorCard(unit) {
+            const card = document.querySelector(`[data-operator-unit="${unit.unit_code}"]`);
+            if (!card) {
+                return;
+            }
+
+            const statusEl = card.querySelector('[data-op-status]');
+            if (statusEl) {
+                const unknown = unit.operator_status === 'unknown';
+                const present = unit.operator_status === 'present';
+                const style = unknown
+                    ? 'bg-slate-500/15 text-slate-400 ring-slate-500/30'
+                    : present
+                        ? 'bg-cyan-500/15 text-cyan-300 ring-cyan-500/30'
+                        : 'bg-rose-500/15 text-rose-300 ring-rose-500/30';
+                const label = unknown ? 'Belum ada data' : present ? 'Ada operator' : 'Tanpa operator';
+
+                statusEl.className = `inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ring-1 ${style}`;
+                statusEl.innerHTML = `<i class="h-1.5 w-1.5 rounded-full bg-current"></i> ${label}`;
+            }
+
+            const hasWeight = unit.seat_weight_kg !== null && unit.seat_weight_kg !== undefined;
+            const weightEl = card.querySelector('[data-op-weight]');
+            const weightBar = card.querySelector('[data-op-weight-bar]');
+            if (hasWeight && weightEl) {
+                weightEl.textContent = Number(unit.seat_weight_kg).toFixed(1);
+            }
+            if (hasWeight && weightBar) {
+                weightBar.style.width = `${Math.min(100, Math.round((Number(unit.seat_weight_kg) / 30) * 100))}%`;
+            }
+
+            const hasConf = unit.vision_confidence !== null && unit.vision_confidence !== undefined;
+            const confEl = card.querySelector('[data-op-conf]');
+            const confBar = card.querySelector('[data-op-conf-bar]');
+            if (hasConf && confEl) {
+                confEl.textContent = Math.round(Number(unit.vision_confidence) * 100);
+            }
+            if (hasConf && confBar) {
+                confBar.style.width = `${Math.min(100, Math.round(Number(unit.vision_confidence) * 100))}%`;
+            }
+
+            const agreeEl = card.querySelector('[data-op-agreement]');
+            if (agreeEl && unit.operator_agreement_label) {
+                const agreeStyle = {
+                    both: 'text-emerald-300',
+                    conflict: 'text-rose-300',
+                    seat_only: 'text-amber-300',
+                    vision_only: 'text-amber-300'
+                }[unit.operator_agreement] || 'text-slate-500';
+
+                agreeEl.textContent = unit.operator_agreement_label;
+                agreeEl.className = `font-semibold ${agreeStyle}`;
+            }
+
+            const loraEl = card.querySelector('[data-op-lora]');
+            if (loraEl) {
+                const rssi = unit.last_lora_rssi === null || unit.last_lora_rssi === undefined
+                    ? '-'
+                    : `${unit.last_lora_rssi} dBm`;
+                loraEl.textContent = rssi + (unit.last_gateway_id ? ` · ${unit.last_gateway_id}` : '');
+            }
+
+            const timeEl = card.querySelector('[data-op-time]');
+            if (timeEl && unit.operator_detected_at) {
+                timeEl.textContent = new Date(unit.operator_detected_at).toLocaleTimeString('id-ID', {
+                    hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+                });
+            }
+        }
+
         // Segarkan posisi marker dari telemetry tanpa memuat ulang halaman.
         async function refreshFleet() {
             try {
@@ -934,7 +1155,10 @@
                 const payload = await response.json();
 
                 if (Array.isArray(payload.fleet)) {
-                    payload.fleet.forEach(upsertMarker);
+                    payload.fleet.forEach((unit) => {
+                        upsertMarker(unit);
+                        updateOperatorCard(unit);
+                    });
                     if (window.__exca3d && typeof window.__exca3d.refreshFleet === 'function') {
                         window.__exca3d.refreshFleet(payload.fleet);
                     }

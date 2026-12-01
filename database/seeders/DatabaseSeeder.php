@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             ExcavatorSeeder::class,
             FuelReadingSeeder::class,
+            OperatorDetectionSeeder::class,
             FuelAlertSeeder::class,
         ]);
     }

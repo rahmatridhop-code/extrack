@@ -25,6 +25,13 @@ class Excavator extends Model
         'status',
         'fuel_level',
         'fuel_capacity',
+        'seat_weight_kg',
+        'operator_detected',
+        'operator_agreement',
+        'vision_confidence',
+        'operator_detected_at',
+        'last_lora_rssi',
+        'last_gateway_id',
         'hour_meter',
         'last_maintenance_hour',
         'maintenance_interval_hour',
@@ -38,6 +45,11 @@ class Excavator extends Model
             'longitude' => 'float',
             'fuel_level' => 'float',
             'fuel_capacity' => 'float',
+            'seat_weight_kg' => 'float',
+            'operator_detected' => 'boolean',
+            'vision_confidence' => 'float',
+            'operator_detected_at' => 'datetime',
+            'last_lora_rssi' => 'integer',
             'hour_meter' => 'integer',
             'last_maintenance_hour' => 'integer',
             'maintenance_interval_hour' => 'integer',
@@ -53,6 +65,11 @@ class Excavator extends Model
     public function fuelAlerts(): HasMany
     {
         return $this->hasMany(FuelAlert::class);
+    }
+
+    public function operatorDetections(): HasMany
+    {
+        return $this->hasMany(OperatorDetection::class);
     }
 
     public function scopePackage(Builder $query, string $package): void
@@ -72,6 +89,26 @@ class Excavator extends Model
                 ? round(($this->fuel_level / $this->fuel_capacity) * 100, 1)
                 : 0
         );
+    }
+
+    protected function operatorStatus(): Attribute
+    {
+        return Attribute::get(fn (): string => match ($this->operator_detected) {
+            true => 'present',
+            false => 'absent',
+            null => 'unknown',
+        });
+    }
+
+    protected function operatorAgreementLabel(): Attribute
+    {
+        return Attribute::get(fn (): string => match ($this->operator_agreement) {
+            'both' => 'Kedua sensor',
+            'conflict' => 'Konflik sensor',
+            'seat_only' => 'Kursi saja',
+            'vision_only' => 'Kamera saja',
+            default => 'Tanpa data',
+        });
     }
 
     protected function maintenanceUsedHours(): Attribute
